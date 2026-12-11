@@ -10,6 +10,8 @@ PAGE = """
 size: [800, 1200]
 margin: 40
 gutter: 20
+lettering:
+  font_size: 15
 rows:
   - panels:
       - image: art.png
@@ -63,6 +65,25 @@ def test_speech_needs_a_position(page_file: Path):
         render_page(page_file)
 
 
+@pytest.mark.parametrize("style, tail", [("speech", 0.3), ("speech", 0.315), ("shout", 0.32)])
+def test_a_tail_that_would_not_show_is_reported(page_file: Path, style: str, tail: float):
+    page_file.write_text(PAGE.replace("tail: [0.5, 0.8]", f"tail: [0.5, {tail}]\n            style: {style}"))
+    with pytest.raises(SpecError, match="panel 1, balloon 1: the tail's tip is inside the balloon"):
+        render_page(page_file)
+
+
+def test_a_short_tail_just_clear_of_its_balloon_renders(page_file: Path):
+    page_file.write_text(PAGE.replace("tail: [0.5, 0.8]", "tail: [0.5, 0.33]"))
+    render_page(page_file)
+
+
+@pytest.mark.parametrize("aspect", ["0", "-1", "wide", "true"])
+def test_aspect_must_be_a_positive_number(page_file: Path, aspect: str):
+    page_file.write_text(PAGE.replace("tail: [0.5, 0.8]", f"tail: [0.5, 0.8]\n            aspect: {aspect}"))
+    with pytest.raises(SpecError, match="panel 1, balloon 1: 'aspect' must be a positive number"):
+        render_page(page_file)
+
+
 def test_whisper_and_shout_balloons_render(page_file: Path):
     page_file.write_text(
         "rows:\n  - panels:\n      - note: x\n        balloons:\n"
@@ -105,3 +126,53 @@ rows:
     assert page.getpixel((200, 210)) == (255, 255, 255)
     assert page.getpixel((200, 320)) == (0, 0, 255)
 
+
+
+def test_captions_and_balloons_take_separate_sizes(tmp_path: Path):
+    Image.new("RGB", (100, 100), (0, 0, 0)).save(tmp_path / "black.png")
+
+    def lettered_pixels(caption_size: int) -> int:
+        path = tmp_path / "page.yaml"
+        path.write_text(f"""
+size: [800, 600]
+margin: 0
+border: 0
+lettering:
+  font_size: 20
+  caption_size: {caption_size}
+  grain: 0
+rows:
+  - panels:
+      - image: black.png
+        balloons:
+          - caption: The Gilded Flagon, later that night...
+            at: top-left
+""")
+        return sum(render_page(path).convert("L").histogram()[101:])
+
+    assert lettered_pixels(40) > lettered_pixels(20) * 2
+
+
+def test_a_1600_wide_page_letters_balloons_at_20_and_captions_at_22_by_default(tmp_path: Path):
+    Image.new("RGB", (100, 100), (0, 0, 0)).save(tmp_path / "black.png")
+
+    def render(sizes: str):
+        path = tmp_path / "page.yaml"
+        path.write_text(f"""
+size: [1600, 1200]
+lettering:
+  grain: 0{sizes}
+rows:
+  - panels:
+      - image: black.png
+        balloons:
+          - caption: The Gilded Flagon, later that night...
+            at: top-left
+          - speech: Nobody beats Bram Ironside!
+            at: [0.5, 0.5]
+            tail: [0.6, 0.8]
+""")
+        return render_page(path).tobytes()
+
+    assert render("") == render("\n  font_size: 20\n  caption_size: 22")
+    assert render("") != render("\n  font_size: 20\n  caption_size: 20")
