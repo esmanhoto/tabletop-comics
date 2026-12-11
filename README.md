@@ -226,7 +226,8 @@ with a correction or two on a few panels. We use this tool for the page layout a
 ```yaml
 size: [1600, 2400]     # pixels; also margin (60), gutter (24), border (4)
 lettering:             # all optional
-  font_size: 30
+  font_size: 20         # balloons; defaults to 1.25% of the page width
+  caption_size: 22      # captions; defaults to 1.1 × font_size
   uppercase: true
   ink: "#151112"        # outlines and text
   balloon_fill: "#ece2c5"
@@ -247,6 +248,7 @@ rows:
             at: [0.78, 0.15]           # balloon centre, as fractions of the panel
             tail: [0.82, 0.4]          # the speaker's mouth
             width: 0.3                 # wrap width, as a fraction of the panel
+            aspect: 2                  # optional: width ÷ height; lower is rounder
           - speech: Psst... the cellar.
             style: whisper             # dashed outline; or shout: a spiky burst
             at: [0.2, 0.2]
@@ -266,10 +268,18 @@ rows:
 Panels without an `image` render as labelled placeholders, so you can storyboard a page before you
 have the art. A row without panels leaves a blank band.
 
-For a clean grid, pick one base row height and make every row 1, 1.5 or 2 of it (a taller panel
-includes the gutters it spans), and give facing pages the same rows. Row heights are weights, so
-writing them in pixels makes that exact. Rows that are almost but not quite the same height look like a
-mistake.
+A balloon fits itself around its lines. To shape it, break the lines yourself with a YAML block, short
+lines at the top and bottom and the longest in the middle:
+
+```yaml
+          - speech: |-
+              Nobody beats
+              Bram Ironside at
+              arm-wrestling!
+```
+
+[Laying out and lettering a page](docs/layout-and-lettering.md) collects what we learned about grids,
+crops, lettering sizes, balloon placement, tails and sound effects.
 
 ```bash
 uv run tabletop-comics page my-campaign/sessions/01-the-gilded-flagon/pages/*.yaml --pdf my-campaign/session-01.pdf
