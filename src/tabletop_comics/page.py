@@ -27,9 +27,10 @@ def render_page(path: Path) -> Image.Image:
     draw = ImageDraw.Draw(page)
 
     lettering = data.get("lettering") or {}
-    font_size = lettering.get("font_size", round(width * 0.019))
+    font_size = lettering.get("font_size", round(width * 0.0125))
     style = LetteringStyle(
         font_size=font_size * ss,
+        caption_size=lettering.get("caption_size", round(font_size * 1.1)) * ss,
         sfx_size=lettering.get("sfx_size", font_size * 3) * ss,
         stroke=max(1, round(lettering.get("stroke", border * 0.75) * ss)),
         uppercase=lettering.get("uppercase", True),

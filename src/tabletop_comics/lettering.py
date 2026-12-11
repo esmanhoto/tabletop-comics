@@ -22,6 +22,7 @@ Point = tuple[float, float]
 @dataclass
 class LetteringStyle:
     font_size: int
+    caption_size: int
     sfx_size: int
     stroke: int
     uppercase: bool = True
@@ -86,6 +87,24 @@ def _measure(draw: ImageDraw.ImageDraw, text: str, font, spacing: float, align: 
 
 def _clamp(value: float, low: float, high: float) -> float:
     return min(max(value, low), high) if low <= high else (low + high) / 2
+
+
+def fit_ellipse(half_widths: list[float], line_height: float, aspect: float | None = None, steps: int = 200) -> tuple[float, float]:
+    half_height = len(half_widths) * line_height / 2
+    corners = [
+        (w, max(abs(i * line_height - half_height), abs((i + 1) * line_height - half_height)))
+        for i, w in enumerate(half_widths)
+    ]
+    if aspect is not None:
+        ry = max(math.hypot(x / aspect, y) for x, y in corners)
+        return aspect * ry, ry
+    best = None
+    for step in range(1, steps + 1):
+        ry = half_height * (1 + 2 * step / steps)
+        rx = max(x / math.sqrt(1 - (y / ry) ** 2) for x, y in corners)
+        if best is None or rx * ry < best[0] * best[1]:
+            best = (rx, ry)
+    return best
 
 
 def _bezier(a: Point, control: Point, b: Point, steps: int = 12) -> list[Point]:
@@ -154,6 +173,16 @@ def _stroke(draw: ImageDraw.ImageDraw, outline: list[Point], colour: str, width:
                 carried, drawing = 0.0, not drawing
 
 
+def _tail_hidden(cx: float, cy: float, rx: float, ry: float, tip: Point, kind: str, minimum: float) -> bool:
+    dx, dy = (tip[0] - cx) / rx, (tip[1] - cy) / ry
+    reach = math.hypot(dx, dy)
+    if reach == 0:
+        return True
+    edge = math.hypot(dx / reach * rx, dy / reach * ry)
+    outline = 1.2 if kind == "shout" else 1.05
+    return (reach - outline) * edge < minimum
+
+
 def draw_speech(lettering: Lettering, rect: Rect, spec: dict, where: str) -> None:
     style, draw = lettering.style, lettering.draw
     kind = spec.get("style", "speech")
@@ -164,7 +193,12 @@ def draw_speech(lettering: Lettering, rect: Rect, spec: dict, where: str) -> Non
     text = wrap(_text(spec, "speech", style.uppercase), font, spec.get("width", style.width) * rect.w)
     left, top, text_w, text_h = _measure(draw, text, font, spacing, "center")
     pad = font.size * (0.55 if kind == "shout" else 0.4)
-    rx, ry = text_w / 2 * math.sqrt(2) + pad, text_h / 2 * math.sqrt(2) + pad
+    lines = text.split("\n")
+    aspect = spec.get("aspect")
+    if aspect is not None and (isinstance(aspect, bool) or not isinstance(aspect, (int, float)) or aspect <= 0):
+        raise SpecError(f"{where}: 'aspect' must be a positive number, the balloon's width divided by its height")
+    rx, ry = fit_ellipse([font.getlength(line) / 2 for line in lines], text_h / len(lines), aspect)
+    rx, ry = rx + pad, ry + pad
     cx, cy = _point(rect, spec, "at", where)
     edge = style.stroke * 3 + (max(rx, ry) * 0.2 if kind == "shout" else 0)
     cx = _clamp(cx, rect.x + rx + edge, rect.x + rect.w - rx - edge)
@@ -173,6 +207,9 @@ def draw_speech(lettering: Lettering, rect: Rect, spec: dict, where: str) -> Non
     if "tail" in spec:
         tx, ty = _point(rect, spec, "tail", where)
         tip = (_clamp(tx, rect.x, rect.x + rect.w), _clamp(ty, rect.y, rect.y + rect.h))
+        if _tail_hidden(cx, cy, rx, ry, tip, kind, font.size * 0.5):
+            raise SpecError(f"{where}: the tail's tip is inside the balloon or too close to its edge to show; "
+                            "move 'tail' further from the balloon")
 
     outline = balloon_outline(cx, cy, rx, ry, kind, seed=zlib.crc32(text.encode()), tip=tip)
     lettering.fill(outline, spec.get("fill", style.balloon_fill))
@@ -182,7 +219,7 @@ def draw_speech(lettering: Lettering, rect: Rect, spec: dict, where: str) -> Non
 
 def draw_caption(lettering: Lettering, rect: Rect, spec: dict, where: str) -> None:
     style, draw = lettering.style, lettering.draw
-    font = ImageFont.truetype(CAPTION_FONT, round(spec.get("size", 1) * style.font_size))
+    font = ImageFont.truetype(CAPTION_FONT, round(spec.get("size", 1) * style.caption_size))
     spacing = font.size * 0.1
     text = wrap(_text(spec, "caption", False), font, spec.get("width", style.width) * rect.w)
     left, top, text_w, text_h = _measure(draw, text, font, spacing, "left")
