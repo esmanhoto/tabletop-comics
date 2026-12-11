@@ -1,0 +1,8 @@
+characters:
+  moll:
+    name: Old Moll
+    role: human innkeeper
+    ref: refs/moll.png
+    look: >
+      a stout grey-haired woman in her sixties with a tight bun, rosy cheeks, a flour-dusted apron over a
+      green dress and a rolling pin tucked into her apron string

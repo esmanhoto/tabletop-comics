@@ -1,0 +1,26 @@
+render:
+  model: flux3-klein
+  steps: 8
+  ref_mp: 0.5
+
+style:
+  prompt: >
+    A dark fantasy comic book panel in the style of 1990s American comics: heavy black ink outlines,
+    bold solid black shadows, gritty texture, dramatic lighting, rich saturated colours.
+  refs:
+    - refs/style.png
+
+characters:
+  pip:
+    name: Pip Thistlewick
+    role: halfling rogue
+    ref: refs/pip.png
+    look: >
+      freckled face, messy auburn hair, a deep red hooded cloak, a patched leather jerkin and two
+      curved daggers on her belt
+  bram:
+    name: Bram Ironside
+    role: human fighter
+    ref: refs/bram.png
+    look: >
+      bald head, thick black beard, a dented steel breastplate over chain mail and a huge two-handed axe

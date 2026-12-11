@@ -1,0 +1,38 @@
+size: [1600, 2400]
+
+rows:
+  - height: 1
+    panels:
+      - note: "arm-wrestle: Bram and Pip at the table"
+        balloons:
+          - caption: The Gilded Flagon, later that night...
+            at: top-left
+          - speech: Nobody beats Bram Ironside!
+            at: [0.78, 0.15]
+            tail: [0.82, 0.4]
+            width: 0.3
+          - sfx: Creak!
+            at: [0.5, 0.85]
+            rotate: -6
+  - height: 1.2
+    panels:
+      - width: 1
+        note: "pip-wink: close-up"
+        balloons:
+          - speech: Nobody... honest, anyway.
+            at: [0.5, 0.12]
+            tail: [0.45, 0.4]
+      - width: 1
+        note: Bram stares at his empty hand
+        balloons:
+          - speech: Wait. Where's my purse?
+            at: [0.5, 0.15]
+            tail: [0.5, 0.45]
+  - height: 1
+    panels:
+      - note: "last-call: Moll behind the bar"
+        balloons:
+          - speech: Whoever's got his purse is paying for the broken table.
+            at: [0.5, 0.15]
+            tail: [0.4, 0.45]
+            width: 0.5

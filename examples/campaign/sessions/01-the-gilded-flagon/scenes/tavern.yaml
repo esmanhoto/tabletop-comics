@@ -1,0 +1,31 @@
+setting: >
+  A crowded, smoky tavern lit by candles, with heavy wooden beams and a roaring fireplace.
+size: [1344, 672]
+candidates: 4
+
+panels:
+  - id: arm-wrestle
+    elements:
+      - box: [450, 250, 1000, 750]
+        describe: A sturdy round wooden table with spilled ale.
+        label: round wooden table
+      - who: bram
+        box: [50, 520, 1000, 1000]
+        action: He arm-wrestles across the table, red-faced and straining, veins bulging.
+        label: Bram arm-wrestling, straining
+      - who: pip
+        box: [150, 0, 1000, 480]
+        action: She arm-wrestles him with a bored smirk, clearly cheating with a hidden ring that glows faintly.
+        label: Pip arm-wrestling, smirking
+
+  - id: pip-wink
+    size: [832, 832]
+    elements:
+      - who: pip
+        action: Close-up of her face as she winks at the viewer, a stolen coin pouch held up beside her cheek.
+
+  - id: last-call
+    size: [832, 832]
+    elements:
+      - who: moll
+        action: Behind the bar, she points her rolling pin at the viewer, one eyebrow raised.
