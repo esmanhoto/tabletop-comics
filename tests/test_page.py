@@ -84,6 +84,18 @@ def test_aspect_must_be_a_positive_number(page_file: Path, aspect: str):
         render_page(page_file)
 
 
+@pytest.mark.parametrize("bend", ["left", "true"])
+def test_bend_must_be_a_number(page_file: Path, bend: str):
+    page_file.write_text(PAGE.replace("tail: [0.5, 0.8]", f"tail: [0.5, 0.8]\n            bend: {bend}"))
+    with pytest.raises(SpecError, match="panel 1, balloon 1: 'bend' must be a number"):
+        render_page(page_file)
+
+
+def test_a_tail_bent_the_other_way_renders(page_file: Path):
+    page_file.write_text(PAGE.replace("tail: [0.5, 0.8]", "tail: [0.7, 0.8]\n            bend: -1"))
+    render_page(page_file)
+
+
 def test_whisper_and_shout_balloons_render(page_file: Path):
     page_file.write_text(
         "rows:\n  - panels:\n      - note: x\n        balloons:\n"
