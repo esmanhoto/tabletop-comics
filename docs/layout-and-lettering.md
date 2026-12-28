@@ -72,6 +72,8 @@ for a 1600 × 2400 page.
   the hand holding an apple, rather than crossing other figures to reach the face.
 - If there's no room between a balloon and the speaker's head, leave the tail out: the balloon's
   closeness says who speaks.
+- A tail curves on its own. When its tip ends up pointing away from the mouth, `bend: -1` curves it
+  the other way, `0` draws it straight and `2` curves it twice as much.
 - `whisper` draws a dashed outline. `shout` draws a spiky burst whose tail is one long spike, so its
   tip needs a little more room.
 

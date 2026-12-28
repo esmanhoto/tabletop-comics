@@ -115,7 +115,8 @@ def _bezier(a: Point, control: Point, b: Point, steps: int = 12) -> list[Point]:
     ]
 
 
-def balloon_outline(cx: float, cy: float, rx: float, ry: float, kind: str, seed: int, tip: Point | None = None) -> list[Point]:
+def balloon_outline(cx: float, cy: float, rx: float, ry: float, kind: str, seed: int, tip: Point | None = None,
+                    bend: float = 1.0) -> list[Point]:
     rng = random.Random(seed)
     phases = [rng.uniform(0, 2 * math.pi) for _ in range(3)]
     spikes = max(14, round((rx + ry) / 9)) * 2 if kind == "shout" else 0
@@ -145,8 +146,8 @@ def balloon_outline(cx: float, cy: float, rx: float, ry: float, kind: str, seed:
     mid = ((base_out[0] + base_in[0]) / 2, (base_out[1] + base_in[1]) / 2)
     dx, dy = tip[0] - mid[0], tip[1] - mid[1]
     length = math.hypot(dx, dy) or 1.0
-    bend = 0.18 * length * (1 if dx >= 0 else -1)
-    nx, ny = -dy / length * bend, dx / length * bend
+    offset = 0.18 * length * (1 if dx >= 0 else -1) * bend
+    nx, ny = -dy / length * offset, dx / length * offset
     c_out = ((base_out[0] + tip[0]) / 2 + nx, (base_out[1] + tip[1]) / 2 + ny)
     c_in = ((base_in[0] + tip[0]) / 2 + nx * 0.6, (base_in[1] + tip[1]) / 2 + ny * 0.6)
     return arc + _bezier(base_out, c_out, tip)[1:] + _bezier(tip, c_in, base_in)[1:-1]
@@ -197,6 +198,9 @@ def draw_speech(lettering: Lettering, rect: Rect, spec: dict, where: str) -> Non
     aspect = spec.get("aspect")
     if aspect is not None and (isinstance(aspect, bool) or not isinstance(aspect, (int, float)) or aspect <= 0):
         raise SpecError(f"{where}: 'aspect' must be a positive number, the balloon's width divided by its height")
+    bend = spec.get("bend", 1)
+    if isinstance(bend, bool) or not isinstance(bend, (int, float)):
+        raise SpecError(f"{where}: 'bend' must be a number: -1 curves the tail the other way, 0 draws it straight")
     rx, ry = fit_ellipse([font.getlength(line) / 2 for line in lines], text_h / len(lines), aspect)
     rx, ry = rx + pad, ry + pad
     cx, cy = _point(rect, spec, "at", where)
@@ -211,7 +215,7 @@ def draw_speech(lettering: Lettering, rect: Rect, spec: dict, where: str) -> Non
             raise SpecError(f"{where}: the tail's tip is inside the balloon or too close to its edge to show; "
                             "move 'tail' further from the balloon")
 
-    outline = balloon_outline(cx, cy, rx, ry, kind, seed=zlib.crc32(text.encode()), tip=tip)
+    outline = balloon_outline(cx, cy, rx, ry, kind, seed=zlib.crc32(text.encode()), tip=tip, bend=bend)
     lettering.fill(outline, spec.get("fill", style.balloon_fill))
     _stroke(draw, outline, style.ink, style.stroke, dashed=kind == "whisper")
     draw.multiline_text((cx - text_w / 2 - left, cy - text_h / 2 - top), text, font=font, fill=style.ink, spacing=spacing, align="center")

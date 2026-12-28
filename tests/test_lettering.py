@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from tabletop_comics.lettering import fit_ellipse
+from tabletop_comics.lettering import balloon_outline, fit_ellipse
 
 
 def inside(rx: float, ry: float, x: float, y: float) -> bool:
@@ -33,3 +33,16 @@ def test_an_aspect_trades_width_for_height_and_still_holds_the_lines():
     for i, w in enumerate(half_widths):
         for y in (i * line_height - 33, (i + 1) * line_height - 33):
             assert inside(rx, ry, w, y)
+
+
+def tail_bulge(bend: float) -> float:
+    tip = (150.0, -150.0)
+    outline = balloon_outline(0, 0, 100, 50, "speech", seed=1, tip=tip, bend=bend)
+    end = outline.index(tip)
+    (ax, ay), (mx, my) = outline[end - 12], outline[end - 6]
+    return (tip[0] - ax) * (my - ay) - (tip[1] - ay) * (mx - ax)
+
+
+def test_a_negative_bend_curves_the_tail_the_other_way_and_zero_draws_it_straight():
+    assert tail_bulge(1) * tail_bulge(-1) < 0
+    assert tail_bulge(0) == pytest.approx(0, abs=1e-6)
